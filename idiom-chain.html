@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>成语接龙</title><link rel="stylesheet" href="common.css">
+  <style>
+    .chain{max-height:430px;overflow:auto;padding:8px;display:flex;flex-direction:column;gap:9px;background:#f7f8f9;border-radius:9px}.bubble{max-width:78%;padding:10px 13px;border-radius:10px;background:#fff;border:1px solid var(--line)}.bubble.me{align-self:flex-end;background:var(--primary-soft);border-color:#bdd2c6}.bubble small{display:block;margin-bottom:3px;color:var(--muted)}
+    .play-form{display:grid;grid-template-columns:1fr auto;gap:9px;margin-top:14px}.required{display:inline-block;min-width:34px;text-align:center;padding:4px 8px;border-radius:5px;background:var(--primary-soft);color:var(--primary);font-weight:700}
+    @media(max-width:480px){.play-form{grid-template-columns:1fr}.play-form .button{width:100%}}
+  </style>
+</head>
+<body><main class="shell">
+  <header class="topbar"><a class="back" href="index.html">← 游戏中心</a><h1>成语接龙</h1><span></span></header>
+  <p class="subtitle">用上一个成语最后一个字开头。输入必须收录于本地成语词库，且不能重复。</p>
+  <section class="panel">
+    <div class="toolbar"><span>当前需以 <strong class="required" id="required">—</strong> 开头</span><span>词库 <strong id="wordCount">0</strong> 条</span><span class="spacer"></span><button class="button" id="hint">给个提示</button><button class="button primary" id="restart">重新开始</button></div>
+    <div class="chain" id="chain" aria-live="polite"></div>
+    <form class="play-form" id="form"><input class="field" id="input" maxlength="4" autocomplete="off" placeholder="输入四字词语"><button class="button primary" type="submit">接龙</button></form>
+    <p class="message" id="message">电脑先出题。</p>
+  </section>
+  <script src="idioms.js"></script>
+  <script>
+    (function(){
+      var WORDS=Array.isArray(window.IDIOM_WORDS)?window.IDIOM_WORDS:[],WORD_SET=new Set(WORDS);
+      var chain=document.getElementById('chain'),required=document.getElementById('required'),input=document.getElementById('input'),message=document.getElementById('message'),used=[],need='',ended=false;
+      document.getElementById('wordCount').textContent=WORDS.length.toLocaleString('zh-CN');
+      function chars(s){return Array.from(s.replace(/\s/g,''))}
+      function add(word,me){var b=document.createElement('div');b.className='bubble'+(me?' me':'');b.innerHTML='<small>'+(me?'你':'电脑')+'</small>'+word;chain.appendChild(b);chain.scrollTop=chain.scrollHeight}
+      function candidates(first){return WORDS.filter(function(w){return w.charAt(0)===first&&used.indexOf(w)<0})}
+      function computer(){var options=candidates(need);if(!options.length){ended=true;message.className='message success';message.textContent='电脑接不上，你赢了！';input.disabled=true;return}var word=options[Math.floor(Math.random()*options.length)];used.push(word);add(word,false);need=word.charAt(3);required.textContent=need;message.className='message';message.textContent='轮到你了，请以“'+need+'”开头。';input.focus()}
+      function submit(e){e.preventDefault();if(ended)return;var c=chars(input.value);if(c.length!==4||!/^[\u3400-\u9fff]{4}$/.test(c.join(''))){message.className='message error';message.textContent='请输入四个汉字。';return}var word=c.join('');if(word.charAt(0)!==need){message.className='message error';message.textContent='需要以“'+need+'”开头。';return}if(!WORD_SET.has(word)){message.className='message error';message.textContent='本地成语词库未收录“'+word+'”。';return}if(used.indexOf(word)>=0){message.className='message error';message.textContent='这个成语已经用过。';return}used.push(word);add(word,true);need=word.charAt(3);required.textContent=need;input.value='';message.textContent='电脑思考中……';setTimeout(computer,350)}
+      function restart(){used=[];ended=false;chain.innerHTML='';if(!WORDS.length){input.disabled=true;message.className='message error';message.textContent='成语词库加载失败，请确认 idioms.js 与网页在同一目录。';return}input.disabled=false;var word=WORDS[Math.floor(Math.random()*WORDS.length)];used.push(word);add(word,false);need=word.charAt(3);required.textContent=need;message.className='message';message.textContent='请以“'+need+'”开头。';input.value='';input.focus()}
+      document.getElementById('form').onsubmit=submit;document.getElementById('restart').onclick=restart;document.getElementById('hint').onclick=function(){var opts=candidates(need);if(opts.length)message.textContent='提示：可以试试“'+opts[0]+'”。';else message.textContent='词库中没有以“'+need+'”开头且尚未使用的成语。'};restart();
+    }());
+  </script>
+</main></body></html>

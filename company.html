@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>迷你公司</title><link rel="stylesheet" href="common.css">
+  <style>
+    .dashboard{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:18px}.metric{padding:13px;border-radius:9px;background:#f3f5f6}.metric small{display:block;color:var(--muted)}.metric strong{font-size:23px}.actions{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.action{min-height:98px;text-align:left;border:1px solid var(--line);border-radius:9px;padding:13px;background:#fff}.action:hover{border-color:var(--primary);background:var(--primary-soft)}.action strong,.action span{display:block}.action span{margin-top:5px;color:var(--muted);font-size:13px}.log{margin-top:18px;padding:12px 14px;border-radius:8px;background:#202124;color:#eef0f2;min-height:120px;max-height:260px;overflow:auto;font-family:Consolas,"Microsoft YaHei UI",sans-serif;font-size:13px;line-height:1.7}.goal{padding:11px 13px;margin-bottom:14px;border-left:4px solid var(--primary);background:var(--primary-soft);color:#315c47}.end{display:none;text-align:center;padding:22px}.end.show{display:block}.end h2{font-size:28px;margin:0 0 10px}
+    @media(max-width:600px){.dashboard{grid-template-columns:repeat(2,1fr)}.actions{grid-template-columns:1fr}}
+  </style>
+</head>
+<body><main class="shell">
+  <header class="topbar"><a class="back" href="index.html">← 游戏中心</a><h1>迷你公司</h1><span></span></header>
+  <p class="subtitle">经营 12 周。每周选择一项行动，然后支付工资并触发随机事件。</p>
+  <section class="panel">
+    <div class="goal">目标：第 12 周结束时现金 ≥ 120 万、声誉 ≥ 60，并且公司没有破产。</div>
+    <div class="dashboard"><div class="metric"><small>当前周</small><strong><span id="week">1</span>/12</strong></div><div class="metric"><small>现金</small><strong><span id="cash">60</span> 万</strong></div><div class="metric"><small>员工</small><strong id="staff">3</strong></div><div class="metric"><small>声誉</small><strong id="rep">30</strong></div></div>
+    <div id="game">
+      <div class="actions">
+        <button class="action" data-action="project"><strong>承接项目</strong><span>按员工能力赚取 18～35 万，消耗团队士气。</span></button>
+        <button class="action" data-action="recruit"><strong>招聘员工</strong><span>花费 18 万，员工 +1；每周工资也会增加。</span></button>
+        <button class="action" data-action="train"><strong>团队培训</strong><span>花费 10 万，声誉 +8，改善项目收益。</span></button>
+        <button class="action" data-action="marketing"><strong>市场推广</strong><span>花费 14 万，声誉随机增加 8～15。</span></button>
+        <button class="action" data-action="overtime"><strong>紧急加班</strong><span>立即赚 16 万，但可能导致员工离职。</span></button>
+        <button class="action" data-action="rest"><strong>休整一周</strong><span>没有直接收益，降低下周发生坏事件的概率。</span></button>
+      </div>
+      <div class="log" id="log"></div>
+    </div>
+    <div class="end" id="end"><h2 id="endTitle"></h2><p id="endText"></p><button class="button primary" id="restart">重新创业</button></div>
+  </section>
+  <script>
+    (function(){
+      var state={},week=document.getElementById('week'),cash=document.getElementById('cash'),staff=document.getElementById('staff'),rep=document.getElementById('rep'),log=document.getElementById('log'),game=document.getElementById('game'),end=document.getElementById('end');
+      function rnd(min,max){return min+Math.floor(Math.random()*(max-min+1))}
+      function write(text){var d=document.createElement('div');d.textContent='第 '+state.week+' 周｜'+text;log.insertBefore(d,log.firstChild)}
+      function draw(){week.textContent=state.week;cash.textContent=state.cash;staff.textContent=state.staff;rep.textContent=state.rep}
+      function randomEvent(rested){var roll=Math.random();if(rested)roll+=.18;if(roll<.12){var loss=rnd(8,15);state.cash-=loss;write('服务器故障，紧急支出 '+loss+' 万。')}else if(roll<.24&&state.staff>1){state.staff--;write('一名员工离职。')}else if(roll>.86){var bonus=rnd(8,16);state.cash+=bonus;state.rep+=4;write('客户主动推荐，获得 '+bonus+' 万订单和 4 点声誉。')}else write('本周运营平稳。')}
+      function finish(){var won=state.cash>=120&&state.rep>=60&&state.staff>0;game.className='hidden';end.className='end show';document.getElementById('endTitle').textContent=won?'经营成功！':'创业未达标';document.getElementById('endText').textContent='最终：现金 '+state.cash+' 万，员工 '+state.staff+' 人，声誉 '+state.rep+'。'}
+      function act(name){if(state.over)return;var rested=false;if(name==='project'){var income=rnd(12,20)+state.staff*4+Math.floor(state.rep/15);state.cash+=income;state.rep+=rnd(1,4);write('项目交付，收入 '+income+' 万。')}else if(name==='recruit'){if(state.cash<18){write('现金不足，无法招聘。');return}state.cash-=18;state.staff++;write('招聘一名员工，支出 18 万。')}else if(name==='train'){if(state.cash<10){write('现金不足，无法培训。');return}state.cash-=10;state.rep+=8;write('培训完成，声誉 +8。')}else if(name==='marketing'){if(state.cash<14){write('现金不足，无法推广。');return}var gain=rnd(8,15);state.cash-=14;state.rep+=gain;write('市场推广，声誉 +'+gain+'。')}else if(name==='overtime'){state.cash+=16;if(Math.random()<.24&&state.staff>1){state.staff--;write('加班赚得 16 万，但一名员工离职。')}else write('加班完成紧急需求，收入 16 万。')}else{rested=true;state.rep+=2;write('团队休整，声誉 +2。')}
+        var payroll=state.staff*4;state.cash-=payroll;write('支付本周工资 '+payroll+' 万。');randomEvent(rested);state.rep=Math.min(100,Math.max(0,state.rep));if(state.cash<0||state.staff<1){state.over=true;draw();game.className='hidden';end.className='end show';document.getElementById('endTitle').textContent='公司破产';document.getElementById('endText').textContent='现金或员工耗尽。最终现金 '+state.cash+' 万，声誉 '+state.rep+'。';return}if(state.week>=12){state.over=true;draw();finish();return}state.week++;draw()}
+      function reset(){state={week:1,cash:60,staff:3,rep:30,over:false};log.innerHTML='';game.className='';end.className='end';write('公司成立。每周工资为每名员工 4 万。');draw()}
+      document.querySelectorAll('.action').forEach(function(b){b.onclick=function(){act(this.getAttribute('data-action'))}});document.getElementById('restart').onclick=reset;reset();
+    }());
+  </script>
+</main></body></html>

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>闲暇游戏中心</title>
+  <link rel="stylesheet" href="common.css">
+  <style>
+    .hero { padding: 58px 0 30px; text-align: center; }
+    .hero h1 { margin: 0 0 10px; font-size: clamp(30px, 6vw, 46px); }
+    .hero p { margin: 0; color: var(--muted); }
+    .games { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .game-card {
+      min-height: 190px;
+      display: flex;
+      flex-direction: column;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 20px;
+      background: var(--panel);
+      color: var(--text);
+      text-decoration: none;
+      box-shadow: 0 5px 16px rgba(0,0,0,.04);
+      transition: transform .15s ease, box-shadow .15s ease;
+    }
+    .game-card:hover { transform: translateY(-3px); box-shadow: 0 10px 24px rgba(0,0,0,.08); }
+    .game-icon { font-size: 34px; }
+    .game-card h2 { margin: 15px 0 7px; font-size: 20px; }
+    .game-card p { margin: 0; color: var(--muted); line-height: 1.55; }
+    .game-meta { margin-top: auto; padding-top: 14px; color: var(--primary); font-size: 13px; font-weight: 600; }
+    @media (max-width: 760px) { .games { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 480px) { .games { grid-template-columns: 1fr; } .game-card { min-height: 160px; } }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <section class="hero">
+      <h1>闲暇游戏中心</h1>
+      <p>无需安装、离线可玩，单局约 2～10 分钟</p>
+    </section>
+    <section class="games" aria-label="游戏列表">
+      <a class="game-card" href="../office-wordle/index.html?v=4">
+        <span class="game-icon">字</span><h2>四字 Wordle</h2><p>八次机会猜出四字词语，带释义提示和候选词。</p><span class="game-meta">2～5 分钟</span>
+      </a>
+      <a class="game-card" href="minesweeper.html">
+        <span class="game-icon">⚑</span><h2>扫雷</h2><p>经典 9×9 棋盘。左键翻开，右键插旗。</p><span class="game-meta">3～8 分钟</span>
+      </a>
+      <a class="game-card" href="sudoku.html">
+        <span class="game-icon">9</span><h2>每日数独</h2><p>标准 9×9 数独，支持检查、提示和清空。</p><span class="game-meta">5～15 分钟</span>
+      </a>
+      <a class="game-card" href="idiom-chain.html">
+        <span class="game-icon">接</span><h2>成语接龙</h2><p>以上一个成语末字开头，与电脑轮流接龙。</p><span class="game-meta">2～6 分钟</span>
+      </a>
+      <a class="game-card" href="bulls-cows.html">
+        <span class="game-icon">A/B</span><h2>猜数字</h2><p>猜四位不重复数字，A 表示位置正确，B 表示数字正确。</p><span class="game-meta">2～5 分钟</span>
+      </a>
+      <a class="game-card" href="company.html">
+        <span class="game-icon">🏢</span><h2>迷你公司</h2><p>经营 12 周：招人、接项目、培训，在现金耗尽前做大公司。</p><span class="game-meta">5～10 分钟</span>
+      </a>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,76 @@
+:root {
+  --bg: #f4f5f7;
+  --panel: #fff;
+  --text: #202124;
+  --muted: #6b7280;
+  --line: #d9dde3;
+  --primary: #315c47;
+  --primary-soft: #e7f0eb;
+  --danger: #b42318;
+  --warning: #a16207;
+  --success: #397336;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+}
+button, input, select { font: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: not-allowed; opacity: .55; }
+
+.shell { width: min(100% - 28px, 980px); margin: 0 auto; padding-bottom: 42px; }
+.topbar {
+  min-height: 62px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  border-bottom: 1px solid var(--line);
+}
+.topbar h1 { margin: 0; font-size: 22px; }
+.back { color: var(--primary); text-decoration: none; font-weight: 600; }
+.subtitle { margin: 22px 0; color: var(--muted); }
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 20px;
+  box-shadow: 0 5px 16px rgba(0, 0, 0, .04);
+}
+.toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
+.toolbar .spacer { flex: 1; }
+.button {
+  min-height: 40px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 0 14px;
+  background: #fff;
+  color: var(--text);
+}
+.button.primary { border-color: var(--primary); background: var(--primary); color: #fff; font-weight: 600; }
+.field {
+  min-height: 42px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 0 12px;
+  background: #fff;
+  color: var(--text);
+}
+.message { min-height: 24px; color: var(--muted); text-align: center; margin: 12px 0; }
+.message.error { color: var(--danger); }
+.message.success { color: var(--success); font-weight: 600; }
+.stat-row { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
+.stat { min-width: 110px; padding: 10px 13px; border-radius: 8px; background: var(--primary-soft); }
+.stat small { display: block; color: var(--muted); }
+.stat strong { font-size: 20px; }
+.hidden { display: none !important; }
+
+@media (max-width: 600px) {
+  .shell { width: min(100% - 18px, 980px); }
+  .panel { padding: 14px; }
+  .topbar h1 { font-size: 19px; }
+}
