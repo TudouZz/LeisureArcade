@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>键盘特训</title>
+  <link rel="stylesheet" href="common.css">
+  <style>
+    .control-select{min-height:40px;border:1px solid var(--line);border-radius:7px;padding:0 10px;background:#fff;color:var(--text)}
+    .typing-panel{overflow:hidden}
+    .desk{position:relative;border:1px solid #cfd5dc;border-radius:12px;background:linear-gradient(160deg,#fbfcfd,#f3f6f5);overflow:hidden}
+    .desk::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(49,92,71,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(49,92,71,.035) 1px,transparent 1px);background-size:28px 28px;pointer-events:none}
+    .desk-head{position:relative;display:flex;align-items:center;gap:8px;min-height:48px;padding:0 16px;background:#edf1f0;border-bottom:1px solid #d2d8d6;color:var(--muted);font-size:13px}
+    .lamp{width:9px;height:9px;border-radius:50%;background:#d0a85c;box-shadow:16px 0 #8eb29e,32px 0 #b9c1c8;margin-right:30px}
+    .desk-head strong{color:var(--text)}
+    .desk-head .queue{margin-left:auto}
+    .route{position:relative;height:62px;margin:22px 28px 4px}
+    .route-line{position:absolute;left:14px;right:14px;top:26px;height:6px;border-radius:6px;background:#dfe5e2;overflow:hidden}
+    .route-fill{height:100%;width:0;background:linear-gradient(90deg,#5e8d72,var(--primary));transition:width .12s ease}
+    .route-node{position:absolute;top:19px;width:20px;height:20px;border:4px solid #dfe5e2;background:#fff;border-radius:50%}
+    .route-node.start{left:4px}.route-node.end{right:4px}
+    .courier{position:absolute;z-index:2;left:8px;top:1px;width:46px;height:36px;border:1px solid #a9bcb2;border-radius:9px;background:#fff;display:grid;place-items:center;font-size:22px;box-shadow:0 5px 12px rgba(38,67,52,.12);transform:translateX(-50%);transition:left .12s ease,transform .3s ease}
+    .desk.delivered .courier{transform:translateX(-50%) rotate(-8deg) scale(1.14)}
+    .task-card{position:relative;margin:0 22px 22px;padding:22px;border:1px solid #d8dcdf;border-radius:10px;background:rgba(255,255,255,.96);box-shadow:0 8px 22px rgba(31,41,55,.06)}
+    .task-meta{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.08em}
+    .task-meta .status{margin-left:auto;padding:3px 8px;border-radius:12px;background:#fff3cd;color:#805b11;letter-spacing:0}
+    .target{min-height:78px;margin:20px 0 18px;font-family:"Cascadia Mono","Consolas","Microsoft YaHei UI",monospace;font-size:clamp(22px,4vw,34px);line-height:1.65;letter-spacing:.025em;word-break:break-word}
+    .char{border-bottom:2px solid transparent;transition:color .08s ease,background .08s ease}
+    .char.correct{color:#397336;background:#e8f4e7}.char.wrong{color:#b42318;background:#fee4e2;border-bottom-color:#b42318}.char.current{border-bottom-color:var(--primary);background:#eef4f1}.char.space{display:inline-block;min-width:.65em;color:#aab2ba;text-align:center}
+    .typing-input{width:100%;height:48px;border:2px solid #b7c7bf;border-radius:8px;padding:0 14px;background:#fff;color:var(--text);font-family:"Cascadia Mono","Consolas","Microsoft YaHei UI",monospace;font-size:18px;outline:none}
+    .typing-input:focus{border-color:var(--primary);box-shadow:0 0 0 4px rgba(49,92,71,.11)}
+    .typing-input:disabled{background:#f2f3f4}
+    .tip-row{display:flex;align-items:center;gap:10px;min-height:34px;margin-top:10px;color:var(--muted);font-size:13px}
+    .key-pop{margin-left:auto;min-width:60px;padding:5px 10px;border:1px solid #ccd2d7;border-bottom-width:3px;border-radius:6px;background:#fff;text-align:center;font-family:Consolas,monospace;font-weight:700;color:#4b5563;opacity:.45;transform:translateY(0)}
+    .key-pop.hit{opacity:1;transform:translateY(2px);border-bottom-width:1px;background:var(--primary-soft);color:var(--primary)}
+    .result{margin-top:16px;padding:18px;border:1px solid #bfd2c7;border-radius:10px;background:var(--primary-soft);text-align:center}
+    .grade{width:72px;height:72px;margin:0 auto 9px;display:grid;place-items:center;border:4px solid var(--primary);border-radius:50%;background:#fff;color:var(--primary);font-size:38px;font-weight:800}
+    .result h2{margin:4px 0}.result p{margin:6px 0;color:var(--muted)}
+    .result-stats{display:flex;justify-content:center;flex-wrap:wrap;gap:18px;margin-top:12px}.result-stats strong{display:block;font-size:23px;color:var(--text)}
+    @media(max-width:600px){.task-card{margin:0 10px 10px;padding:15px}.route{margin:16px 14px 0}.target{min-height:105px}.desk-head{padding:0 10px}.stat{min-width:calc(50% - 5px)}}
+  </style>
+</head>
+<body><main class="shell">
+  <header class="topbar"><a class="back" href="index.html">← 游戏中心</a><h1>键盘特训</h1><span></span></header>
+  <p class="subtitle">把待办文字快速“投递”出去。支持英文、代码和中文录入，实时统计速度、准确率与连击。</p>
+  <section class="panel typing-panel">
+    <div class="toolbar">
+      <label for="mode">模式</label>
+      <select class="control-select" id="mode">
+        <option value="english">英文短句</option>
+        <option value="code">代码片段</option>
+        <option value="chinese">中文录入</option>
+      </select>
+      <label for="duration">时长</label>
+      <select class="control-select" id="duration">
+        <option value="30">30 秒</option>
+        <option value="60" selected>60 秒</option>
+        <option value="120">120 秒</option>
+      </select>
+      <span class="spacer"></span><button class="button primary" id="start">开始特训</button>
+    </div>
+    <div class="stat-row">
+      <div class="stat"><small>速度</small><strong id="wpm">0</strong> <span id="speedUnit">WPM</span></div>
+      <div class="stat"><small>准确率</small><strong id="accuracy">100</strong>%</div>
+      <div class="stat"><small>当前连击</small><strong id="combo">0</strong></div>
+      <div class="stat"><small>剩余时间</small><strong id="time">60</strong> 秒</div>
+    </div>
+    <div class="desk" id="desk">
+      <div class="desk-head"><span class="lamp"></span><strong>文字投递工作台</strong><span class="queue">已完成 <strong id="completed">0</strong> 件</span></div>
+      <div class="route" aria-hidden="true"><div class="route-line"><div class="route-fill" id="routeFill"></div></div><span class="route-node start"></span><span class="route-node end"></span><span class="courier" id="courier">✉</span></div>
+      <div class="task-card">
+        <div class="task-meta"><span id="taskLabel">等待领取任务</span><span class="status" id="taskStatus">未开始</span></div>
+        <div class="target" id="target" aria-live="polite">点击“开始特训”领取第一项任务</div>
+        <input class="typing-input" id="typingInput" type="text" disabled autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" aria-label="打字输入区" placeholder="开始后在这里输入">
+        <div class="tip-row"><span id="feedback">计时会在输入第一个字符时开始。</span><span class="key-pop" id="keyPop">KEY</span></div>
+      </div>
+    </div>
+    <div class="result hidden" id="result">
+      <div class="grade" id="grade">A</div><h2 id="resultTitle">任务完成</h2><p id="resultText"></p>
+      <div class="result-stats"><span>速度<strong id="resultWpm">0 WPM</strong></span><span>准确率<strong id="resultAccuracy">100%</strong></span><span>最高连击<strong id="resultCombo">0</strong></span><span>最佳纪录<strong id="best">—</strong></span></div>
+    </div>
+  </section>
+  <script>
+    (function(){
+      var TEXTS={
+        english:[
+          'Small steps make remarkable progress.','Focus on the task and finish it well.','Clear writing makes teamwork much easier.','A calm mind can solve difficult problems.','Good ideas grow through careful practice.','The quick brown fox jumps over the lazy dog.','Plan the work, then work through the plan.','Simple systems are easier to maintain.','Every useful shortcut begins with curiosity.','Quality improves when feedback arrives early.'
+        ],
+        code:[
+          'const total = items.length;','if (ready) return start();','for (let i = 0; i < 10; i++)','button.addEventListener("click", run);','function sum(a, b) { return a + b; }','const active = users.filter(user => user.online);','await fetch("/api/status");','console.log("Build completed");','margin: 0 auto;','git commit -m "fix: update typing game"'
+        ],
+        chinese:[
+          '把复杂的事情拆成简单的小步骤。','专注当前任务，完成以后再做下一件。','清晰的表达能够减少沟通成本。','稳定的节奏比偶尔的冲刺更加可靠。','好的工具应该让工作变得轻松。','及时记录灵感，避免稍后彻底忘记。','先确认问题，再开始寻找解决办法。','适当休息能够帮助大脑恢复注意力。','每次练习都比上一次更加熟练。','今天也要保持从容而清醒的状态。'
+        ]
+      };
+      var mode=document.getElementById('mode'),duration=document.getElementById('duration'),startButton=document.getElementById('start'),input=document.getElementById('typingInput'),targetEl=document.getElementById('target'),desk=document.getElementById('desk'),routeFill=document.getElementById('routeFill'),courier=document.getElementById('courier'),feedback=document.getElementById('feedback'),keyPop=document.getElementById('keyPop');
+      var wpmEl=document.getElementById('wpm'),speedUnitEl=document.getElementById('speedUnit'),accuracyEl=document.getElementById('accuracy'),comboEl=document.getElementById('combo'),timeEl=document.getElementById('time'),completedEl=document.getElementById('completed'),taskLabel=document.getElementById('taskLabel'),taskStatus=document.getElementById('taskStatus'),result=document.getElementById('result');
+      var active=false,clockStarted=false,composing=false,timerId=0,startAt=0,limit=60,target='',previous='',correctKeys=0,mistakes=0,combo=0,maxCombo=0,completed=0,queue=[],queueIndex=0,keyTimer=0;
+      function shuffle(list){var a=list.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
+      function elapsed(){return clockStarted?Math.min(limit,(Date.now()-startAt)/1000):0}
+      function accuracy(){var total=correctKeys+mistakes;return total?Math.round(correctKeys/total*100):100}
+      function speed(){var seconds=elapsed();if(!seconds)return 0;return mode.value==='chinese'?Math.round(correctKeys/(seconds/60)):Math.round((correctKeys/5)/(seconds/60))}
+      function speedUnit(){return mode.value==='chinese'?'字/分':'WPM'}
+      function updateStats(){wpmEl.textContent=speed();speedUnitEl.textContent=speedUnit();accuracyEl.textContent=accuracy();comboEl.textContent=combo;completedEl.textContent=completed;timeEl.textContent=Math.max(0,Math.ceil(limit-elapsed()))}
+      function beginClock(){if(clockStarted)return;clockStarted=true;startAt=Date.now();taskStatus.textContent='处理中';timerId=setInterval(function(){updateStats();if(elapsed()>=limit)finish()},100)}
+      function renderTarget(){targetEl.innerHTML='';var typed=Array.from(input.value),chars=Array.from(target);for(var i=0;i<chars.length;i++){var span=document.createElement('span'),ch=chars[i];span.className='char';if(ch===' '){span.className+=' space';span.textContent='·'}else span.textContent=ch;if(i<typed.length)span.className+=typed[i]===ch?' correct':' wrong';else if(i===typed.length)span.className+=' current';targetEl.appendChild(span)}var progress=chars.length?Math.min(100,typed.length/chars.length*100):0;routeFill.style.width=progress+'%';courier.style.left=(4+progress*.92)+'%'}
+      function nextTask(){if(!active)return;if(queueIndex>=queue.length){queue=shuffle(TEXTS[mode.value]);queueIndex=0}target=queue[queueIndex++];previous='';input.value='';input.maxLength=target.length;input.disabled=false;desk.classList.remove('delivered');taskLabel.textContent='待处理任务 '+String(completed+1).padStart(2,'0');taskStatus.textContent=clockStarted?'处理中':'准备就绪';feedback.textContent=clockStarted?'保持节奏，错误字符需要退格修正。':'输入第一个字符后开始计时。';renderTarget();input.focus()}
+      function start(){clearInterval(timerId);active=true;clockStarted=false;composing=false;limit=Number(duration.value);correctKeys=0;mistakes=0;combo=0;maxCombo=0;completed=0;queue=shuffle(TEXTS[mode.value]);queueIndex=0;timeEl.textContent=limit;result.classList.add('hidden');mode.disabled=true;duration.disabled=true;startButton.textContent='重新开始';updateStats();nextTask()}
+      function finish(){if(!active)return;active=false;clearInterval(timerId);timerId=0;input.disabled=true;mode.disabled=false;duration.disabled=false;taskStatus.textContent='已结束';var finalSpeed=speed(),finalAccuracy=accuracy(),chinese=mode.value==='chinese',grade=(chinese?finalSpeed>=65:finalSpeed>=55)&&finalAccuracy>=96?'S':(chinese?finalSpeed>=45:finalSpeed>=38)&&finalAccuracy>=92?'A':(chinese?finalSpeed>=28:finalSpeed>=24)&&finalAccuracy>=85?'B':'C',key='typing-best-'+mode.value,old=Number(localStorage.getItem(key)||0),best=Math.max(old,finalSpeed),unit=speedUnit();if(best>old)localStorage.setItem(key,best);document.getElementById('grade').textContent=grade;document.getElementById('resultTitle').textContent=grade==='S'?'高效投递员':'本轮特训完成';document.getElementById('resultText').textContent='共完成 '+completed+' 项文字任务。';document.getElementById('resultWpm').textContent=finalSpeed+' '+unit;document.getElementById('resultAccuracy').textContent=finalAccuracy+'%';document.getElementById('resultCombo').textContent=maxCombo;document.getElementById('best').textContent=best+' '+unit;result.classList.remove('hidden');feedback.textContent='本轮结束，可以调整模式后重新开始。';updateStats()}
+      function handleInput(e){if(!active||composing||(e&&e.isComposing))return;if(!clockStarted&&input.value.length)beginClock();var now=Array.from(input.value),before=Array.from(previous),chars=Array.from(target);if(now.length>before.length){for(var i=before.length;i<now.length;i++){if(now[i]===chars[i]){correctKeys++;combo++;if(combo>maxCombo)maxCombo=combo}else{mistakes++;combo=0}}}previous=input.value;renderTarget();updateStats();var firstWrong=-1;for(var j=0;j<now.length;j++)if(now[j]!==chars[j]){firstWrong=j;break}if(firstWrong>=0)feedback.textContent='第 '+(firstWrong+1)+' 个字符不匹配，请退格修正。';else feedback.textContent='输入正确，继续保持。';if(input.value===target){completed++;combo+=5;if(combo>maxCombo)maxCombo=combo;input.disabled=true;desk.classList.add('delivered');taskStatus.textContent='投递成功';feedback.textContent='投递成功，正在领取下一项任务……';updateStats();setTimeout(nextTask,420)}}
+      input.addEventListener('compositionstart',function(){composing=true;feedback.textContent='正在使用输入法组词……'});
+      input.addEventListener('compositionend',function(e){composing=false;handleInput(e)});
+      input.addEventListener('input',handleInput);
+      input.addEventListener('keydown',function(e){if(e.key==='Enter')e.preventDefault();clearTimeout(keyTimer);keyPop.textContent=e.key===' '?'SPACE':e.key.length===1?e.key.toUpperCase():e.key.toUpperCase();keyPop.classList.add('hit');keyTimer=setTimeout(function(){keyPop.classList.remove('hit')},90)});
+      desk.addEventListener('click',function(){if(active&&!input.disabled)input.focus()});
+      startButton.onclick=start;mode.onchange=function(){var key='typing-best-'+mode.value,best=localStorage.getItem(key),unit=speedUnit();speedUnitEl.textContent=unit;document.getElementById('resultWpm').textContent='0 '+unit;document.getElementById('best').textContent=best?best+' '+unit:'—'};duration.onchange=function(){if(!active)timeEl.textContent=duration.value};
+    }());
+  </script>
+</main></body></html>
