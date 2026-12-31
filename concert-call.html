@@ -77,6 +77,11 @@
       overflow: hidden;
       background: radial-gradient(ellipse at 50% 110%, rgba(255, 127, 224, .34), transparent 48%), linear-gradient(180deg, rgba(81, 104, 199, .25), transparent);
     }
+    .show-screen.has-media { background: #080a1d; }
+    .concert-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .86; filter: saturate(1.15) contrast(1.05); }
+    .show-screen.has-media .artist { display: none; }
+    .media-status { color: var(--muted-ink); font-size: 12px; }
+    .media-button input { display: none; }
     .beam { position: absolute; top: -30%; width: 22%; height: 160%; opacity: .15; filter: blur(10px); transform: rotate(20deg); transform-origin: 50% 0; background: linear-gradient(180deg, var(--cyan), transparent); }
     .beam.left { left: 6%; } .beam.mid { left: 40%; background: linear-gradient(180deg, var(--pink), transparent); transform: rotate(-8deg); } .beam.right { right: 6%; transform: rotate(-20deg); }
     .artist { position: relative; width: 118px; height: 140px; margin-top: 18px; filter: drop-shadow(0 0 24px rgba(255, 125, 215, .62)); }
@@ -141,10 +146,15 @@
         <button class="button" id="easyButton">入门模式</button>
         <button class="button" id="challengeButton">挑战模式</button>
         <span class="spacer"></span>
+        <label class="button media-button">加载演唱会视频<input id="videoPicker" type="file" accept="video/*"></label>
+        <label class="button media-button">加载伴奏音频<input id="audioPicker" type="file" accept="audio/*"></label>
         <span class="toolbar-note">键盘：A / S / D　空格：全场应援</span>
+        <span class="media-status" id="mediaStatus">素材：程序化占位</span>
       </div>
       <div class="show">
-        <div class="show-screen">
+        <div class="show-screen" id="showScreen">
+          <video id="concertVideo" class="concert-video" playsinline preload="metadata" hidden></video>
+          <audio id="concertAudio" preload="metadata"></audio>
           <div class="show-copy">LIVE PROTOTYPE<strong>STARLIGHT PARADE <span>01</span></strong></div>
           <div class="play-status"><span id="statusText">准备入场</span><strong id="comboText">0 COMBO</strong></div>
           <div class="beam left"></div><div class="beam mid"></div><div class="beam right"></div>
@@ -188,6 +198,12 @@
       const resultTitle = document.getElementById('resultTitle');
       const resultDetail = document.getElementById('resultDetail');
       const feedback = document.getElementById('feedback');
+      const showScreen = document.getElementById('showScreen');
+      const concertVideo = document.getElementById('concertVideo');
+      const concertAudio = document.getElementById('concertAudio');
+      const videoPicker = document.getElementById('videoPicker');
+      const audioPicker = document.getElementById('audioPicker');
+      const mediaStatus = document.getElementById('mediaStatus');
       const meterFill = document.getElementById('meterFill');
       const meterText = document.getElementById('meterText');
       const comboText = document.getElementById('comboText');
@@ -195,6 +211,7 @@
       const sticks = document.getElementById('sticks');
       const audio = { context: null, master: null, timer: null };
       const state = { mode: 'easy', running: false, startAt: 0, score: 0, combo: 0, maxCombo: 0, energy: 38, notes: [], nextNote: 0, duration: 34, feedbackTimer: null };
+      const media = { mode: 'none', videoUrl: null, audioUrl: null };
       const keyLane = { a: 0, s: 1, d: 2 };
       const patterns = {
         easy: [0, 1, 2, 1, 0, 1, 2, 1, 0, 0, 2, 1, 0, 1, 2, 2],
@@ -257,6 +274,34 @@
         oscillator.connect(gain).connect(audio.master);
         oscillator.start(now);
         oscillator.stop(now + duration + .02);
+      }
+
+      function pauseMedia() {
+        concertVideo.pause();
+        concertAudio.pause();
+      }
+
+      function loadVideo(file) {
+        if (media.videoUrl) URL.revokeObjectURL(media.videoUrl);
+        pauseMedia();
+        media.videoUrl = URL.createObjectURL(file);
+        media.mode = 'video';
+        concertVideo.src = media.videoUrl;
+        concertVideo.hidden = false;
+        concertVideo.muted = false;
+        showScreen.classList.add('has-media');
+        mediaStatus.textContent = `素材：视频 · ${file.name}`;
+      }
+
+      function loadAudio(file) {
+        if (media.audioUrl) URL.revokeObjectURL(media.audioUrl);
+        pauseMedia();
+        media.audioUrl = URL.createObjectURL(file);
+        media.mode = 'audio';
+        concertVideo.hidden = true;
+        showScreen.classList.remove('has-media');
+        concertAudio.src = media.audioUrl;
+        mediaStatus.textContent = `素材：音频 · ${file.name}`;
       }
 
       function startBackingTrack() {
@@ -355,6 +400,7 @@
       function finish() {
         state.running = false;
         clearInterval(audio.timer);
+        pauseMedia();
         clearNotes();
         const grade = state.energy >= 82 ? 'S' : state.energy >= 62 ? 'A' : state.energy >= 42 ? 'B' : 'C';
         resultTitle.textContent = `${grade} 级现场`;
@@ -383,12 +429,23 @@
         state.combo = 0;
         state.maxCombo = 0;
         state.energy = 38;
+        state.duration = 34;
+        if (media.mode === 'video' && Number.isFinite(concertVideo.duration)) state.duration = Math.min(34, concertVideo.duration);
+        if (media.mode === 'audio' && Number.isFinite(concertAudio.duration)) state.duration = Math.min(34, concertAudio.duration);
         buildNotes();
         clearNotes();
         startButton.textContent = '演出进行中';
         statusText.textContent = modeText[state.mode];
         updateAtmosphere();
-        startBackingTrack();
+        if (media.mode === 'video') {
+          concertVideo.currentTime = 0;
+          concertVideo.play().catch(() => {});
+        } else if (media.mode === 'audio') {
+          concertAudio.currentTime = 0;
+          concertAudio.play().catch(() => {});
+        } else {
+          startBackingTrack();
+        }
         requestAnimationFrame(loop);
       }
 
@@ -398,6 +455,8 @@
         if (key === ' ' || event.code === 'Space') { event.preventDefault(); hit([0, 1, 2], true); return; }
         if (key in keyLane) hit([keyLane[key]]);
       });
+      videoPicker.addEventListener('change', event => { if (event.target.files[0]) loadVideo(event.target.files[0]); });
+      audioPicker.addEventListener('change', event => { if (event.target.files[0]) loadAudio(event.target.files[0]); });
       startButton.addEventListener('click', start);
       againButton.addEventListener('click', start);
       easyButton.addEventListener('click', () => setMode('easy'));
